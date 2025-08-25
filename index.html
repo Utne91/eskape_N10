@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape Room – 10 rom (naturfag + arcade) v2i</title>
+<style>
+:root{--bg:#0f1225;--muted:#9aa3b2;--ok:#72ff9c;--bad:#ff6b6b;}
+*{box-sizing:border-box}
+body{margin:0;background:#0f1225;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:12px}
+.wrap{max-width:1080px;margin:0 auto}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;margin:10px 0}
+h1{margin:6px 0 10px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.hint{color:var(--muted)}.badge{display:inline-block;font-size:12px;padding:2px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.screen{display:none}.screen.active{display:block}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.tile{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px;cursor:pointer;position:relative}
+.tile h3{margin:0 0 6px}.tile p{margin:0;color:var(--muted)}
+.tile.locked{opacity:.5;filter:saturate(.6)}.tile.locked::after{content:"🔒";position:absolute;top:8px;right:10px}
+.badge.room{margin:2px 4px 0 0}
+.q{margin:12px 0;padding:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:10px}
+.opt{display:block;margin:6px 0;padding:8px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:rgba(255,255,255,.06)}
+.code{font-weight:900;padding:4px 8px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:rgba(114,255,156,.1)}
+/* Fargeblink */
+.fb{display:grid;grid-template-columns:repeat(2,140px);grid-template-rows:repeat(2,140px);gap:12px;justify-content:center;margin:8px 0}
+.fb .c{border-radius:12px;border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:36px;user-select:none;cursor:pointer}
+.c[b="u"]{background:#1e2a6b}.c[b="r"]{background:#1a5b35}.c[b="l"]{background:#6b1e2a}.c[b="d"]{background:#6b5e1e}
+.c.on{box-shadow:0 0 0 4px rgba(255,255,255,.25) inset, 0 0 18px rgba(255,255,255,.22)}
+.count{position:absolute;inset:0;display:none;align-items:center;justify-content:center}
+.count .n{font-size:clamp(28px,6vw,64px);font-weight:900;background:rgba(0,0,0,.45);padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.22)}
+/* Aim */
+.board{position:relative;height:380px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#0b1330;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.dot{position:absolute;width:56px;height:56px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 0 4px rgba(0,0,0,.25) inset}
+/* DnD */
+    .term{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:10px;margin:8px 0;cursor:grab}
+    .slot{min-height:48px;border:2px dashed rgba(255,255,255,.35);border-radius:10px;padding:8px;margin:8px 0}
+    .slot.good{border-color:#72ff9c}.slot.bad{border-color:#ff6b6b}
+.chip{display:inline-block;margin:6px;padding:8px 10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:10px;cursor:grab}
+.drop{border:1px dashed rgba(255,255,255,.35);border-radius:10px;min-height:48px;padding:8px;margin:8px 0}
+/* Memory */
+.gridm{display:grid;grid-template-columns:repeat(4,120px);gap:10px;justify-content:center}
+.cardm{height:92px;background:#17224a;border:1px solid rgba(255,255,255,.2);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+.cardm.m{font-weight:600;color:#fff;background:none !important}
+/* Snake */
+#sn{width:340px;height:340px;display:block;margin:0 auto;image-rendering:pixelated}
+
+.pair0{background:#3b82f6 !important;border-color:rgba(255,255,255,.35)!important}
+.pair1{background:#16a34a !important;border-color:rgba(255,255,255,.35)!important}
+.pair2{background:#eab308 !important;border-color:rgba(255,255,255,.35)!important}
+.pair3{background:#ef4444 !important;border-color:rgba(255,255,255,.35)!important}
+.pair4{background:#8b5cf6 !important;border-color:rgba(255,255,255,.35)!important}
+.pair5{background:#f97316 !important;border-color:rgba(255,255,255,.35)!important}
+.pair6{background:#14b8a6 !important;border-color:rgba(255,255,255,.35)!important}
+.pair7{background:#ec4899 !important;border-color:rgba(255,255,255,.35)!important}
+
+
+/* Pair color classes for Memory matches */
+.pair0{background:#3b82f6 !important;border:3px solid #2563eb !important}
+.pair1{background:#16a34a !important;border:3px solid #15803d !important}
+.pair2{background:#eab308 !important;border:3px solid #ca8a04 !important}
+.pair3{background:#ef4444 !important;border:3px solid #b91c1c !important}
+.pair4{background:#8b5cf6 !important;border:3px solid #6d28d9 !important}
+.pair5{background:#f97316 !important;border:3px solid #c2410c !important}
+.pair6{background:#14b8a6 !important;border:3px solid #0d9488 !important}
+.pair7{background:#ec4899 !important;border:3px solid #be185d !important}
+
+
+/* memory solved anim */
+@keyframes popin { 0%{transform:scale(.95)} 60%{transform:scale(1.03)} 100%{transform:scale(1)} }
+.cardm.m{ animation: popin .18s ease-out; }
+
+/* Timing */
+.tim{width:360px;height:360px;display:block;margin:0 auto;background:#0b1330;border-radius:12px;border:1px solid rgba(255,255,255,.12)}
+button{padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
+button.primary{background:linear-gradient(180deg,#38a6ff,#2a7bff)}
+input{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b1330;color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>Escape Room – 10 rom</h1>
+    <p class="hint">Åpnes i rekkefølge.</p>
+  </div>
+
+  <!-- MENU -->
+  <section id="screen-menu" class="screen active">
+    <div class="card">
+      <div id="menuTiles" class="menu"></div>
+      <div class="row" style="margin-top:8px">
+        <div></div>
+        <div>
+          <button id="btnTeacher">Låse opp rom (PIN)</button>
+          <button id="btnCodes">Se koder (PIN)</button>
+          <button id="btnFinal">Sluttkode</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Fremdrift</h3>
+      <div id="progress" class="row"></div>
+    </div>
+  </section>
+
+  <!-- R1 Quiz -->
+  <section id="screen-r1" class="screen card">
+    <h2>Rom 1 – Quiz</h2><p class="hint">Svar på alle. Alt må være riktig.</p>
+    <div id="r1q"></div>
+    <div class="row"><button class="primary" id="r1check">Sjekk</button><button id="r1new">Nye spørsmål</button><button id="r1back">Meny</button></div>
+    <p id="r1msg" class="hint"></p><p id="r1code" class="hint" style="display:none">Kode 1: <span class="code">742</span></p>
+  </section>
+
+  <!-- R2 Fargeblink -->
+  <section id="screen-r2" class="screen card">
+    <h2>Rom 2 – Fargeblink</h2><p class="hint">20 på rad. Tydelig nedtelling, rolig start, jevn progresjon.</p>
+    <div style="position:relative">
+      <div class="fb" id="fb">
+        <div class="c" b="u">↑</div><div class="c" b="r">→</div>
+        <div class="c" b="l">←</div><div class="c" b="d">↓</div>
+        <div class="count" id="fbCount"><div class="n" id="fbN">3</div></div>
+      </div>
+    </div>
+    <div class="row"><button class="primary" id="fbStart">Start</button><button id="fbBack">Meny</button></div>
+    <p>Riktig på rad: <b id="fbScore">0</b> · Blinktid: <b id="fbTempo">–</b></p>
+    <p id="r2code" class="hint" style="display:none">Kode 2: <span class="code">159</span></p>
+  </section>
+
+  <!-- R3 DnD -->
+  <section id="screen-r3" class="screen card">
+    <h2>Rom 3 – Begreper (dra og slipp)</h2>
+    <p class="hint">Plasser alle. Trykk Sjekk. Feil -> brikker tilbake til banken.</p>
+    <div class="row">
+      <div id="bank3" class="card" style="flex:1">
+        <div class="chip" draggable="true" data-k="hyp">Hypotese</div>
+        <div class="chip" draggable="true" data-k="var">Variabel</div>
+        <div class="chip" draggable="true" data-k="kon">Konklusjon</div>
+        <div class="chip" draggable="true" data-k="kont">Kontrollgruppe</div>
+      </div>
+      <div class="card" style="flex:1">
+        <div><b>En mulig forklaring du vil teste</b><div class="drop" data-acc="hyp"></div></div>
+        <div><b>En ting du endrer eller måler</b><div class="drop" data-acc="var"></div></div>
+        <div><b>Oppsummering av hva du fant</b><div class="drop" data-acc="kon"></div></div>
+        <div><b>Gruppe uten behandling</b><div class="drop" data-acc="kont"></div></div>
+      </div>
+    </div>
+    <div class="row"><button class="primary" id="r3check">Sjekk</button><button id="r3back">Meny</button></div>
+    <p id="r3msg" class="hint"></p><p id="r3code" class="hint" style="display:none">Kode 3: <span class="code">36</span></p>
+  </section>
+
+  <!-- R4 Quiz -->
+  <section id="screen-r4" class="screen card">
+    <h2>Rom 4 – Quiz</h2><p class="hint">Svar på alle. Alt må være riktig.</p>
+    <div id="r4q"></div>
+    <div class="row"><button class="primary" id="r4check">Sjekk</button><button id="r4new">Nye spørsmål</button><button id="r4back">Meny</button></div>
+    <p id="r4msg" class="hint"></p><p id="r4code" class="hint" style="display:none">Kode 4: <span class="code">88</span></p>
+  </section>
+
+  <!-- R5 Snake -->
+  <section id="screen-r5" class="screen card">
+    <h2>Rom 5 – Snake</h2><p class="hint">Score ≥ 50 gir kode.</p>
+    <canvas id="sn" width="340" height="340"></canvas>
+    <div class="row"><button class="primary" id="snStart">Start</button><button id="snBack">Meny</button></div>
+    <p>Poeng: <b id="snScore">0</b></p><p id="r5code" class="hint" style="display:none">Kode 5: <span class="code">904</span></p>
+  </section>
+
+  <!-- R6 Pairs -->
+      <section id="screen-r6" class="screen card">
+        <h2>Rom 6 – Par begrep ↔ forklaring</h2>
+        <p class="hint">Dra begrepet (venstre) til riktig forklaring (høyre). Alt må være riktig.</p>
+        <div class="two-col" style="grid-template-columns:1fr 1fr; gap:16px">
+          <div>
+            <h3>Begreper</h3>
+            <div id="r6bank" class="card"></div>
+          </div>
+          <div>
+            <h3>Forklaringer</h3>
+            <div id="r6targets"></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="controls">
+            <button class="primary" id="r6check">Sjekk svar</button>
+            <button id="r6new">Bland på nytt</button>
+            <button id="r6back">Meny</button>
+          </div>
+          <span id="r6msg" class="hint"></span>
+        </div>
+        <p id="r6code" class="hint" style="display:none">Kode 6: <span class="code">517</span></p>
+      </section>
+
+      <!-- R7 Quiz -->
+  <section id="screen-r7" class="screen card">
+    <h2>Rom 7 – Quiz</h2><p class="hint">Svar på alle. Alt må være riktig.</p>
+    <div id="r7q"></div>
+    <div class="row"><button class="primary" id="r7check">Sjekk</button><button id="r7new">Nye spørsmål</button><button id="r7back">Meny</button></div>
+    <p id="r7msg" class="hint"></p><p id="r7code" class="hint" style="display:none">Kode 7: <span class="code">210</span></p>
+  </section>
+
+  <!-- R8 Aim -->
+  <section id="screen-r8" class="screen card">
+    <h2>Rom 8 – Reaksjonsjakt</h2><p class="hint">10 runder. Snitt ≤ 500 ms.</p>
+    <div class="board" id="aimBoard"></div>
+    <div class="row"><button class="primary" id="aimStart">Start</button><button id="aimBack">Meny</button></div>
+    <p>Runde: <b id="aimR">0/10</b> · Beste: <b id="aimBest">–</b> · Snitt: <b id="aimAvg">–</b></p>
+    <p id="r8code" class="hint" style="display:none">Kode 8: <span class="code">663</span></p>
+  </section>
+
+  <!-- R9 Quizbank -->
+  <section id="screen-r9" class="screen card">
+    <h2>Rom 9 – Quizbank</h2><p class="hint">3 tilfeldige spørsmål.</p>
+    <div id="r9q"></div>
+    <div class="row"><button class="primary" id="r9check">Sjekk</button><button id="r9new">Nye spørsmål</button><button id="r9back">Meny</button></div>
+    <p id="r9msg" class="hint"></p><p id="r9code" class="hint" style="display:none">Kode 9: <span class="code">X512</span></p>
+  </section>
+
+  <!-- R10 Timing -->
+  <section id="screen-r10" class="screen card">
+    <h2>Rom 10 – Perfect Timing</h2><p class="hint">20 forsøk. Trykk i grønn sone.</p>
+    <canvas id="tim" width="360" height="360" class="tim"></canvas>
+    <div class="row"><button class="primary" id="timStart">Start</button><button id="timBack">Meny</button></div>
+    <p>Poeng: <b id="timScore">0</b></p><p id="r10code" class="hint" style="display:none">Kode 10: <span class="code">24</span></p>
+  </section>
+
+  <!-- FINAL -->
+  <section id="screen-final" class="screen card">
+    <h2>Sluttkode</h2>
+    <input id="finalIn" placeholder="Skriv hele koden">
+    <button id="finalCheck">Åpne døra</button>
+    <p id="finalMsg" class="hint"></p>
+    <button id="finalBack">Meny</button>
+  </section>
+</div>
+
+<script>
+// ===== Global state + helpers =====
+const PIN='1234', codes={1:'742',2:'159',3:'36',4:'88',5:'904',6:'517',7:'210',8:'663',9:'X512',10:'24'};
+const state=Array(11).fill(false), unlock=Array(11).fill(false); unlock[1]=true;
+const qs=(s,r=document)=>r.querySelector(s), qsa=(s,r=document)=>Array.from(r.querySelectorAll(s));
+function fullCode(){return Object.values(codes).join('');}
+function show(id){ if(id.startsWith('r')){ const n=+id.slice(1); if(!unlock[n]){ alert('Rom '+n+' er låst. Fullfør rom '+(n-1)+' først.'); return; } } qsa('.screen').forEach(el=>el.classList.remove('active')); qs('#screen-'+id).classList.add('active'); updateUI(); }
+function complete(n){ state[n]=true; if(unlock[n+1]!==undefined) unlock[n+1]=true; alert('Rom '+n+' klart! Neste rom åpnet.'); show('menu'); }
+function updateUI(){
+  // progress
+  const prog=qs('#progress'); prog.innerHTML=''; for(let i=1;i<=10;i++){ const b=document.createElement('span'); b.className='badge room'; b.textContent='Rom '+i+(state[i]?' ✅':' …')+(unlock[i]?'':' 🔒'); prog.appendChild(b); }
+  // menu tiles
+  const menu=qs('#menuTiles'); menu.innerHTML='';
+  const labels=['Quiz','Fargeblink','Begreper (DnD)','Quiz','Snake','Par: begrep ↔ forklaring','Quiz','Reaksjonsjakt','Quizbank','Perfect Timing'];
+  for(let i=1;i<=10;i++){ const t=document.createElement('div'); t.className='tile'+(unlock[i]?'':' locked'); t.innerHTML=`<h3>Rom ${i} – ${labels[i-1]}</h3><p>${i===2?'Trykk riktig pil / felt når det blinker.':'Åpnes etter rom '+(i-1)}</p>`; t.onclick=()=>show('r'+i); menu.appendChild(t); }
+}
+updateUI();
+
+// Teacher / codes / final
+qs('#btnTeacher').onclick=()=>{ const p=prompt('PIN?'); if(p===PIN){ const r=+prompt('Hvilket rom (1–10) vil du markere som løst?'); if(r>=1&&r<=10){ for(let i=1;i<=r;i++){unlock[i]=true; state[i]=true;} if(r<10) unlock[r+1]=true; updateUI(); } } else if(p) alert('Feil PIN.'); };
+qs('#btnCodes').onclick=()=>{ const p=prompt('PIN?'); if(p===PIN){ alert(Object.entries(codes).map(([k,v])=>k+': '+v).join('\\n')); } else if(p) alert('Feil PIN.'); };
+qs('#btnFinal').onclick=()=>show('final'); qs('#finalBack').onclick=()=>show('menu');
+qs('#finalCheck').onclick=()=>{ qs('#finalMsg').innerHTML = (qs('#finalIn').value.trim()===fullCode()?'<span class="ok">🎉 Korrekt sluttkode!</span>':'<span class="bad">Feil kode.</span>'); };
+
+// ===== Quiz helpers =====
+function sh(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pick(a,n){const c=a.slice(); sh(c); return c.slice(0,n);}
+function renderQuiz(root,bank,n){ root.innerHTML=''; const picked=pick(bank,n); const curr=[]; picked.forEach((it,qi)=>{ const q=document.createElement('div'); q.className='q'; const h=document.createElement('h3'); h.textContent=(qi+1)+'. '+it.q; q.appendChild(h); const opts=it.o.map((t,i)=>({t,ok:i===it.c})); sh(opts); opts.forEach(o=>{ const id='x'+Math.random().toString(36).slice(2,7); const lab=document.createElement('label'); lab.className='opt'; lab.innerHTML='<input type="radio" name="'+root.id+'_'+qi+'" id="'+id+'"> '+o.t; q.appendChild(lab); }); root.appendChild(q); curr.push({opts}); }); return curr; }
+function checkQuiz(root,curr,msg,code,room){ for(let i=0;i<curr.length;i++){ if(!root.querySelector('input[name="'+root.id+'_'+i+'"]:checked')){ msg.innerHTML='<span class="bad">Velg alle.</span>'; return; } } for(let i=0;i<curr.length;i++){ const labs=Array.from(root.children[i].querySelectorAll('.opt')); const idx=labs.findIndex(l=>l.querySelector('input')?.checked); if(!curr[i].opts[idx].ok){ msg.innerHTML='<span class="bad">Ikke helt. Prøv igjen.</span>'; return; } } msg.innerHTML='<span class="ok">Riktig! Kode vises.</span>'; code.style.display='block'; complete(room); }
+
+// ===== Question bank =====
+const BANK=[
+ {q:"Hva er en hypotese?",o:["En antakelse som kan testes i et forsøk","En oppsummering etter forsøket","Et resultat som alltid stemmer","En liste med utstyr"],c:0},
+ {q:"Hva er en observasjon?",o:["Det du ser/hører/måler","En konklusjon","En mulig forklaring","En regel som alltid gjelder"],c:0},
+ {q:"Hvorfor har man kontrollgruppe?",o:["For å sammenligne med uten behandling","For å teste flere hypoteser samtidig","For å sikre samme resultat","For å bruke mer utstyr"],c:0},
+ {q:"Rettferdig forsøk betyr…",o:["Endre én variabel, holde resten likt","Endre flere ting på en gang","Få samme resultat som andre","Gjenta mange ganger"],c:0},
+ {q:"Hva er en variabel?",o:["Noe du endrer eller måler","En testgruppe uten behandling","Et sant resultat","En regel du følger"],c:0},
+ {q:"Hva er en feilkilde?",o:["Noe som kan gi unøyaktighet","En kontrollgruppe som ikke virker","En tvungen regel","En måte å konkludere på"],c:0},
+ {q:"Hvorfor gjenta forsøk?",o:["For pålitelighet","For å bruke utstyr","For moro","For flest hypoteser"],c:0},
+ {q:"Hva er en konklusjon?",o:["Oppsummering etter forsøket","En antakelse du tester","En observasjon","En regel som alltid gjelder"],c:0},
+ {q:"Å tenke kritisk er…",o:["Å undersøke og stille spørsmål","Å stole blindt","Å ignorere data som ikke passer","Å pugge utenat"],c:0},
+ {q:"Hvorfor skriver vi rapport?",o:["For å dele metode og funn","For å lage liste med hypoteser","For å skrive langt","For å bruke mer tid"],c:0},
+ {q:"God hypotese er…",o:["Tydelig, testbar, kan være feil","Alltid riktig","Mange vanskelige ord","Kortest mulig"],c:0},
+ {q:"Å generalisere betyr…",o:["Å si noe generelt med nok data","Å late som det gjelder alt","Å skrive mange hypoteser","Å gjenta samme forsøk"],c:0}
+];
+// R1 / R4 / R7 / R9 setup
+let R1=renderQuiz(qs('#r1q'),BANK.slice(0,6),3);
+qs('#r1new').onclick=()=>{ R1=renderQuiz(qs('#r1q'),BANK.slice(0,6),3); qs('#r1msg').textContent=''; qs('#r1code').style.display='none'; };
+qs('#r1check').onclick=()=>checkQuiz(qs('#r1q'),R1,qs('#r1msg'),qs('#r1code'),1); qs('#r1back').onclick=()=>show('menu');
+let R4=renderQuiz(qs('#r4q'),BANK.slice(6,12),3);
+qs('#r4new').onclick=()=>{ R4=renderQuiz(qs('#r4q'),BANK.slice(6,12),3); qs('#r4msg').textContent=''; qs('#r4code').style.display='none'; };
+qs('#r4check').onclick=()=>checkQuiz(qs('#r4q'),R4,qs('#r4msg'),qs('#r4code'),4); qs('#r4back').onclick=()=>show('menu');
+let R7=renderQuiz(qs('#r7q'),BANK,3);
+qs('#r7new').onclick=()=>{ R7=renderQuiz(qs('#r7q'),BANK,3); qs('#r7msg').textContent=''; qs('#r7code').style.display='none'; };
+qs('#r7check').onclick=()=>checkQuiz(qs('#r7q'),R7,qs('#r7msg'),qs('#r7code'),7); qs('#r7back').onclick=()=>show('menu');
+let R9=renderQuiz(qs('#r9q'),BANK,3);
+qs('#r9new').onclick=()=>{ R9=renderQuiz(qs('#r9q'),BANK,3); qs('#r9msg').textContent=''; qs('#r9code').style.display='none'; };
+qs('#r9check').onclick=()=>checkQuiz(qs('#r9q'),R9,qs('#r9msg'),qs('#r9code'),9); qs('#r9back').onclick=()=>show('menu');
+
+// ===== R2 Fargeblink – arcade-style cues =====
+const fbWrap=qs('#fb'), fbCells=qsa('.c',fbWrap), fbScore=qs('#fbScore'), fbTempo=qs('#fbTempo'), fbStart=qs('#fbStart'), fbCount=qs('#fbCount'), fbN=qs('#fbN');
+let fbPlay=false, fbAllow=false, fbAct=null, fbReady=0, fbScoreN=0, fbMs=1500, fbPreT=null, fbMissT=null;
+const keyMap={arrowup:'u',arrowright:'r',arrowleft:'l',arrowdown:'d'};
+function fbTempoFor(s){ // arcade pace
+  const MIN_WINDOW=650; 
+  if(s<10) return 1800; 
+  else if(s<30) return 1800 - (s-10)*25; 
+  else if(s<50) return 1300 - (s-30)*20; 
+  else if(s<70) return 900 - (s-50)*7; 
+  else if(s<100) return 760 - (s-70)*2; 
+  else return Math.max(MIN_WINDOW, 700 - (s-100)*2); }
+function fbFailWin(s,ms){ return fbTempoFor(s) * 2.3 + 150; }
+function fbPulse(el,ms){ el.classList.add('on'); setTimeout(()=>el.classList.remove('on'),ms); }
+async function fbCountDown(){ fbCount.style.display='flex'; for(const s of ['3','2','1','KJØR']){ fbN.textContent=s; await new Promise(x=>setTimeout(x,1000)); } fbCount.style.display='none'; }
+function fbNext(){ if(!fbPlay)return; fbAllow=false; if(fbPreT){clearTimeout(fbPreT);fbPreT=null;} if(fbMissT){clearTimeout(fbMissT);fbMissT=null;} const pre=500+Math.random()*600; fbPreT=setTimeout(()=>{
+  fbMs=fbTempoFor(fbScoreN); fbTempo.textContent=Math.round(fbMs)+' ms';
+  fbAct = fbCells[Math.floor(Math.random()*fbCells.length)];
+  fbReady = performance.now();
+  fbPulse(fbAct, Math.min(1100, Math.max(400, fbMs*0.8)));
+  fbAllow=true;
+  fbMissT=setTimeout(()=>{ if(fbAllow){ fbOver('Tidsbruk'); } }, fbFailWin(fbScoreN, fbMs));
+}, pre); }
+function fbOk(){ fbScoreN++; fbScore.textContent=fbScoreN; if(fbScoreN>=20){ fbPlay=false; fbAllow=false; qs('#r2code').style.display='block'; complete(2); return; } fbNext(); }
+function fbOver(msg){ fbPlay=false; fbAllow=false; alert(msg+'. På rad: '+fbScoreN); }
+fbCells.forEach(c=>c.onclick=()=>{ if(!fbPlay||!fbAllow)return; const rt=performance.now()-fbReady; if(rt<110){ fbOver('For rask/ugyldig'); return;} if(c===fbAct) fbOk(); else fbOver('Feil felt'); });
+window.addEventListener('keydown',e=>{
+  if(!qs('#screen-r2').classList.contains('active')) return;
+  const k=e.key.toLowerCase(); if(Object.keys(keyMap).includes(k)) e.preventDefault();
+  const tag=keyMap[k]; if(!tag) return;
+  const cell=fbCells.find(x=>x.getAttribute('b')===tag); if(!cell||!fbPlay||!fbAllow) return;
+  const rt=performance.now()-fbReady; if(rt<100){ fbOver('For rask/ugyldig'); return; }
+  if(cell===fbAct) fbOk(); else fbOver('Feil tast');
+},{passive:false});
+fbStart.onclick=async()=>{ if(fbPlay) return; fbScoreN=0; fbScore.textContent='0'; await fbCountDown(); fbPlay=true; fbNext(); };
+qs('#fbBack').onclick=()=>show('menu');
+
+// ===== R3 DnD =====
+function initDnD(){ const chips=qsa('#screen-r3 .chip'); const drops=qsa('#screen-r3 .drop'); chips.forEach(ch=>{ ch.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text',ch.dataset.k); }); }); drops.forEach(d=>{ d.addEventListener('dragover',e=>e.preventDefault()); d.addEventListener('drop',e=>{ e.preventDefault(); const k=e.dataTransfer.getData('text'); const m=qs('#screen-r3 .chip[data-k="'+k+'"]'); if(m){ d.innerHTML=''; d.appendChild(m); } }); }); }
+initDnD();
+qs('#r3check').onclick=()=>{ const drops=qsa('#screen-r3 .drop'); if(!drops.every(d=>d.querySelector('.chip'))){ qs('#r3msg').innerHTML='<span class="bad">Plasser alle.</span>'; return; } const ok=drops.every(d=>d.querySelector('.chip').dataset.k===d.dataset.acc); if(ok){ qs('#r3msg').innerHTML='<span class="ok">Riktig! Kode vises.</span>'; qs('#r3code').style.display='block'; complete(3);} else { qs('#r3msg').innerHTML='<span class="bad">Feil. Brikker returneres.</span>'; const bank=qs('#bank3'); drops.forEach(d=>{ const ch=d.querySelector('.chip'); if(ch) bank.appendChild(ch); d.innerHTML=''; }); } };
+qs('#r3back').onclick=()=>show('menu');
+
+// ===== R5 Snake =====
+const sn=qs('#sn'), sc=sn.getContext('2d'); let sRun=false, dir={x:1,y:0}, ndir={x:1,y:0}, snake=[], food=null, score=0, last=0;
+function sReset(){ score=0; snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}]; dir={x:1,y:0}; ndir={x:1,y:0}; sPlaceFood(); sDraw(); qs('#snScore').textContent='0'; }
+function sPlaceFood(){ let ok=false; while(!ok){ food={x:Math.floor(Math.random()*20),y:Math.floor(Math.random()*20)}; ok=!snake.some(s=>s.x===food.x&&s.y===food.y);} }
+function sDraw(){ sc.fillStyle='#0b1330'; sc.fillRect(0,0,340,340); sc.fillStyle='#ff6b6b'; sc.fillRect(food.x*17,food.y*17,17,17); sc.fillStyle='#72ff9c'; snake.forEach(p=>sc.fillRect(p.x*17,p.y*17,17,17)); }
+function sWrap(n,m){return (n+m)%m}
+function sStep(t){ if(!sRun)return; if(t-last<Math.max(60,150-score*2)){ requestAnimationFrame(sStep); return;} last=t; dir=ndir; let h={...snake[0]}; h.x=sWrap(h.x+dir.x,20); h.y=sWrap(h.y+dir.y,20); if(snake.some(p=>p.x===h.x&&p.y===h.y)){ sRun=false; alert('Game over – poeng: '+score); if(score>=50){ qs('#r5code').style.display='block'; complete(5);} return; } snake.unshift(h); if(h.x===food.x&&h.y===food.y){ score++; qs('#snScore').textContent=score; sPlaceFood(); } else snake.pop(); sDraw(); requestAnimationFrame(sStep); }
+window.addEventListener('keydown',e=>{ if(!qs('#screen-r5').classList.contains('active'))return; const k=e.key; if(k==='ArrowUp')ndir={x:0,y:-1}; if(k==='ArrowDown')ndir={x:0,y:1}; if(k==='ArrowLeft')ndir={x:-1,y:0}; if(k==='ArrowRight')ndir={x:1,y:0}; e.preventDefault(); },{passive:false});
+qs('#snStart').onclick=()=>{ if(sRun)return; sReset(); sRun=true; last=performance.now(); requestAnimationFrame(sStep); };
+qs('#snBack').onclick=()=>show('menu'); sReset();
+
+// ===== R6 Pairs (begrep ↔ forklaring) =====
+const R6_PAIRS=[
+ ['Observasjon','Det du ser, hører eller måler'],
+ ['Hypotese','En mulig forklaring som kan testes'],
+ ['Variabel','En ting du endrer eller måler'],
+ ['Kontrollgruppe','Gruppe uten behandling'],
+ ['Feilkilde','Noe som kan gi unøyaktighet'],
+ ['Konklusjon','Oppsummering av hva du fant'],
+ ['Replisering','Gjenta forsøk for pålitelighet'],
+ ['Rapport','Skriftlig fremstilling av metode og funn']
+];
+const r6bank=qs('#r6bank'), r6tar=qs('#r6targets'), r6msg=qs('#r6msg');
+function r6build(){
+  r6bank.innerHTML=''; r6tar.innerHTML=''; r6msg.textContent=''; qs('#r6code').style.display='none';
+  const L=sh(R6_PAIRS.map((p,i)=>({t:p[0],k:i})));
+  const R=sh(R6_PAIRS.map((p,i)=>({t:p[1],k:i})));
+  L.forEach(it=>{
+    const d=document.createElement('div'); d.className='term'; d.draggable=true; d.textContent=it.t; d.dataset.k=it.k;
+    d.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text/plain', it.k); });
+    r6bank.appendChild(d);
+  });
+  R.forEach(it=>{
+    const box=document.createElement('div'); box.className='slot'; box.dataset.k=it.k;
+    box.innerHTML='<div class="hint">'+it.t+'</div>';
+    box.addEventListener('dragover',e=>e.preventDefault());
+    box.addEventListener('drop',e=>{
+      e.preventDefault();
+      const k=e.dataTransfer.getData('text/plain');
+      const dragged=r6bank.querySelector('.term[data-k="'+k+'"]') || r6tar.querySelector('.term[data-k="'+k+'"]');
+      if(!dragged) return;
+      const old=box.querySelector('.term'); if(old) r6bank.appendChild(old);
+      box.appendChild(dragged);
+    });
+    r6tar.appendChild(box);
+  });
+}
+qs('#r6new').onclick=r6build;
+qs('#r6check').onclick=()=>{
+  const slots=qsa('.slot', r6tar);
+  let ok=true, placed=0;
+  slots.forEach(s=>{
+    s.classList.remove('good','bad');
+    const t=s.querySelector('.term');
+    if(t){ placed++; if(t.dataset.k===s.dataset.k){ s.classList.add('good'); } else { s.classList.add('bad'); ok=false; } }
+  });
+  if(placed<R6_PAIRS.length){ r6msg.textContent='Plasser alle begrepene før du sjekker.'; return; }
+  if(ok){ r6msg.textContent='Riktig! Kode vises.'; qs('#r6code').style.display='block'; complete(6); }
+  else { r6msg.textContent='Noe var feil. Feil markert rødt – dra og prøv igjen.'; }
+};
+qs('#r6back').onclick=()=>show('menu'); r6build();
+// ===== R8 Aim =====
+const aB=qs('#aimBoard'); let aRun=false, aRound=0, times=[], best=0, aTS=0;
+function aClear(){ aB.innerHTML=''; } function aPlace(){ const d=document.createElement('div'); d.className='dot'; const s=56, x=Math.random()*(aB.clientWidth-s), y=Math.random()*(aB.clientHeight-s); d.style.left=x+'px'; d.style.top=y+'px'; aB.appendChild(d); aTS=performance.now(); d.onclick=()=>{ const rt=performance.now()-aTS; if(rt<100){ aNext(); return;} times.push(rt); if(best===0||rt<best){best=rt; qs('#aimBest').textContent=Math.round(rt)+' ms';} aNext(); }; }
+function aNext(){ aClear(); if(aRound>=10){ aRun=false; const avg=times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length):0; qs('#aimAvg').textContent=avg?avg+' ms':'–'; if(avg && avg<=500){ qs('#r8code').style.display='block'; complete(8);} else alert('Snitt for høyt: '+(avg?avg+' ms':'–')); return; } aRound++; qs('#aimR').textContent=aRound+'/10'; setTimeout(aPlace, 600+Math.random()*1400); }
+qs('#aimStart').onclick=()=>{ if(aRun)return; aRun=true; aRound=0; times=[]; best=0; qs('#aimBest').textContent='–'; qs('#aimAvg').textContent='–'; aNext(); };
+qs('#aimBack').onclick=()=>show('menu');
+
+// ===== R10 Perfect Timing (enkel) =====
+const tcv=qs('#tim'), t=tcv.getContext('2d'); let tRun=false, tScore=0, r=150, r1=90, r2=120, tTS=0;
+function tDraw(){ t.fillStyle='#0b1330'; t.fillRect(0,0,360,360); t.strokeStyle='#66e3ff'; t.lineWidth=10; t.beginPath(); t.arc(180,180,r,0,Math.PI*2); t.stroke(); t.fillStyle='rgba(114,255,156,.25)'; t.beginPath(); t.arc(180,180,r2,0,Math.PI*2); t.arc(180,180,r1,0,Math.PI*2,true); t.closePath(); t.fill(); }
+function tDiff(sc){ let w=70,v=150; if(sc>=10){w=56;v=170;} if(sc>=20){w=46;v=190;} if(sc>=30){w=38;v=210;} if(sc>=50){w=32;v=230;} return {w,v}; }
+function tPlay(){ const d=tDiff(tScore); r1=100-d.w/2; r2=100+d.w/2; r=150; tTS=performance.now(); function f(now){ if(!tRun)return; const v=tDiff(tScore).v; r=Math.max(10, r-(v*(now-tTS)/1000)); tTS=now; tDraw(); if(r<=10){ tRun=false; alert('Game over! Poeng: '+tScore); if(tScore>=20){ qs('#r10code').style.display='block'; complete(10);} } else requestAnimationFrame(f); } requestAnimationFrame(f); }
+tcv.addEventListener('click',()=>{ if(!qs('#screen-r10').classList.contains('active'))return; if(!tRun)return; const mid=(r1+r2)/2; if(r>=r1&&r<=r2){ tScore+= (Math.abs(r-mid)<= (r2-r1)*0.15)?3:1; qs('#timScore').textContent=tScore; tPlay(); } else { tRun=false; alert('Bom! Poeng: '+tScore); if(tScore>=20){ qs('#r10code').style.display='block'; complete(10);} } });
+qs('#timStart').onclick=()=>{ if(tRun)return; tScore=0; qs('#timScore').textContent='0'; tRun=true; tDraw(); tPlay(); };
+qs('#timBack').onclick=()=>show('menu');
+</script>
+</body>
+</html>
